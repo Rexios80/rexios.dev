@@ -46,18 +46,36 @@ class PackageInfo {
 }
 
 class ProfileStats {
-  const ProfileStats({required this.github, required this.x, required this.discord});
+  const ProfileStats({required this.github, required this.linkedin, required this.x, required this.discord});
 
   final GitHubProfile github;
+  final LinkedInProfile linkedin;
   final XProfile x;
   final DiscordProfile discord;
 }
 
 class GitHubProfile {
-  const GitHubProfile({required this.login, required this.followers});
+  const GitHubProfile({
+    required this.login,
+    required this.followers,
+    this.name,
+    this.avatarUrl,
+    this.bio,
+    this.company,
+    this.publicRepos = 0,
+    this.following = 0,
+    this.createdAt,
+  });
 
   final String login;
   final int followers;
+  final String? name;
+  final String? avatarUrl;
+  final String? bio;
+  final String? company;
+  final int publicRepos;
+  final int following;
+  final DateTime? createdAt;
 
   String get href => 'https://github.com/$login';
 
@@ -65,15 +83,111 @@ class GitHubProfile {
     return GitHubProfile(
       login: _requireString(json['login'], 'login'),
       followers: _requireInt(json['followers'], 'followers'),
+      name: _optionalString(json['name']),
+      avatarUrl: _optionalString(json['avatar_url']),
+      bio: _optionalString(json['bio']),
+      company: _optionalString(json['company']),
+      publicRepos: _optionalInt(json['public_repos']) ?? 0,
+      following: _optionalInt(json['following']) ?? 0,
+      createdAt: _optionalDateTime(json['created_at']),
+    );
+  }
+}
+
+class LinkedInExperience {
+  const LinkedInExperience({required this.title, this.company, this.startDate, this.endDate});
+
+  final String title;
+  final String? company;
+  final String? startDate;
+  final String? endDate;
+}
+
+class LinkedInProfile {
+  const LinkedInProfile({
+    required this.handle,
+    required this.href,
+    this.name,
+    this.headline,
+    this.location,
+    this.followers,
+    this.avatarUrl,
+    this.experience = const [],
+  });
+
+  static const fallback = LinkedInProfile(
+    handle: 'aaron-delory',
+    href: 'https://www.linkedin.com/in/aaron-delory',
+    headline: 'Flutter Enthusiast',
+  );
+
+  final String handle;
+  final String href;
+  final String? name;
+  final String? headline;
+  final String? location;
+  final int? followers;
+  final String? avatarUrl;
+  final List<LinkedInExperience> experience;
+
+  factory LinkedInProfile.fromMonid(
+    Map<String, dynamic> json, {
+    required String handle,
+    required String fallbackHref,
+  }) {
+    final experience = <LinkedInExperience>[];
+    final rawExperience = json['experience'];
+    if (rawExperience is List) {
+      for (final item in rawExperience) {
+        if (item is! Map) continue;
+        final title = _optionalString(item['title']);
+        if (title == null) continue;
+        experience.add(
+          LinkedInExperience(
+            title: title,
+            company: _optionalString(item['company']),
+            startDate: _optionalString(item['startDate']),
+            endDate: _optionalString(item['endDate']),
+          ),
+        );
+      }
+    }
+
+    return LinkedInProfile(
+      handle: handle,
+      href: _optionalString(json['linkedinUrl']) ?? fallbackHref,
+      name: _optionalString(json['name']),
+      headline: _optionalString(json['headline']),
+      location: _optionalString(json['location']),
+      followers: _optionalInt(json['followers']),
+      avatarUrl: _optionalString(json['avatarUrl']),
+      experience: experience,
     );
   }
 }
 
 class XProfile {
-  const XProfile({required this.screenName, required this.followers});
+  const XProfile({
+    required this.screenName,
+    required this.followers,
+    this.name,
+    this.avatarUrl,
+    this.bio,
+    this.location,
+    this.following,
+    this.posts,
+    this.createdAt,
+  });
 
   final String screenName;
   final int followers;
+  final String? name;
+  final String? avatarUrl;
+  final String? bio;
+  final String? location;
+  final int? following;
+  final int? posts;
+  final DateTime? createdAt;
 
   String get href => 'https://x.com/$screenName';
 
@@ -83,26 +197,57 @@ class XProfile {
     return XProfile(
       screenName: _requireString(data['username'], 'username'),
       followers: _requireInt(metrics['followers_count'], 'followers_count'),
+      name: _optionalString(data['name']),
+      avatarUrl: _optionalString(data['profile_image_url'])?.replaceFirst('_normal.', '_200x200.'),
+      bio: _optionalString(data['description']),
+      location: _optionalString(data['location']),
+      following: _optionalInt(metrics['following_count']),
+      posts: _optionalInt(metrics['tweet_count']),
+      createdAt: _optionalDateTime(data['created_at']),
     );
   }
 }
 
 class DiscordProfile {
-  const DiscordProfile({required this.name, required this.online, required this.members, required this.href});
+  const DiscordProfile({
+    required this.name,
+    required this.online,
+    required this.members,
+    required this.href,
+    this.iconUrl,
+    this.description,
+    this.channelName,
+  });
 
   final String name;
   final int online;
   final int members;
   final String href;
+  final String? iconUrl;
+  final String? description;
+  final String? channelName;
 
   factory DiscordProfile.fromInvite(Map<String, dynamic> json, {required String href}) {
     final guild = json['guild'];
-    final name = guild is Map ? guild['name'] : null;
+    final guildMap = guild is Map ? guild : null;
+    final name = guildMap?['name'];
+    final guildId = _optionalString(guildMap?['id']);
+    final icon = _optionalString(guildMap?['icon']);
+    final iconUrl = guildId != null && icon != null
+        ? 'https://cdn.discordapp.com/icons/$guildId/$icon.${icon.startsWith('a_') ? 'gif' : 'png'}?size=128'
+        : null;
+
+    final channel = json['channel'];
+    final channelName = channel is Map ? _optionalString(channel['name']) : null;
+
     return DiscordProfile(
       name: _requireString(name, 'guild.name'),
       online: _requireInt(json['approximate_presence_count'], 'approximate_presence_count'),
       members: _requireInt(json['approximate_member_count'], 'approximate_member_count'),
       href: href,
+      iconUrl: iconUrl,
+      description: _optionalString(guildMap?['description']),
+      channelName: channelName,
     );
   }
 }
@@ -116,4 +261,21 @@ int _requireInt(Object? value, String field) {
 String _requireString(Object? value, String field) {
   if (value is String && value.isNotEmpty) return value;
   throw FormatException('Expected text for $field');
+}
+
+String? _optionalString(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+int? _optionalInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return null;
+}
+
+DateTime? _optionalDateTime(Object? value) {
+  final text = _optionalString(value);
+  return text == null ? null : DateTime.tryParse(text);
 }

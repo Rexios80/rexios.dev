@@ -40,4 +40,7 @@ Map<String, Object?> __contact_barDiscordCard(_contact_bar.DiscordCard c) => {
   'name': c.name,
   'online': c.online,
   'members': c.members,
+  'iconUrl': c.iconUrl,
+  'description': c.description,
+  'channelName': c.channelName,
 };

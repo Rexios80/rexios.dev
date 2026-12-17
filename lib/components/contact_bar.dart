@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
+import 'package:rexios_dev/data/format.dart';
 import 'package:rexios_dev/data/models.dart';
 
 class ContactBar extends StatelessComponent {
@@ -14,60 +15,94 @@ class ContactBar extends StatelessComponent {
   @override
   Component build(BuildContext context) {
     final github = profiles.github;
+    final linkedin = profiles.linkedin;
     final x = profiles.x;
     final discord = profiles.discord;
-    return nav(classes: 'contact-bar', attributes: {'aria-label': 'Contact'}, [
-      ContactCard(
-        href: github.href,
-        label: '${github.login}, ${github.followers} followers',
-        name: github.login,
-        icon: const BrandIcon([_githubPath], viewBox: '0 0.297 24 23.406'),
-        stats: [
-          [
-            const StatIcon(_followersPath),
-            .text('${github.followers} followers'),
+    final linkedinSubtitle = linkedin.headline ?? 'Flutter Enthusiast';
+    final showLinkedInHover = linkedin.name != null || linkedin.experience.isNotEmpty;
+
+    return nav(
+      classes: 'contact-bar',
+      attributes: {'aria-label': 'Contact'},
+      [
+        ContactCard(
+          href: github.href,
+          label: '${github.login}, ${github.followers} followers',
+          name: github.login,
+          icon: const BrandIcon([_githubPath], viewBox: '0 0.297 24 23.406'),
+          stats: [
+            [
+              const StatIcon(_followersPath),
+              .text('${github.followers} followers'),
+            ],
           ],
-        ],
-      ),
-      const ContactCard(
-        href: 'https://www.linkedin.com/in/aaron-delory',
-        label: 'aaron-delory, Flutter Enthusiast',
-        name: 'aaron-delory',
-        icon: BrandIcon([_linkedinPath], viewBox: '0 1 22.56 23'),
-        stats: [
-          [.text('Flutter Enthusiast')],
-        ],
-      ),
-      ContactCard(
-        href: x.href,
-        label: '${x.screenName}, ${x.followers} followers',
-        name: x.screenName,
-        icon: const BrandIcon([_xPath], viewBox: '0.258 0 23.484 24'),
-        stats: [
-          [
-            const StatIcon(_followersPath),
-            .text('${x.followers} followers'),
+          hoverCard: _GitHubHoverCard(profile: github),
+        ),
+        ContactCard(
+          href: linkedin.href,
+          label: linkedin.followers != null
+              ? '${linkedin.handle}, ${linkedin.followers} followers'
+              : '${linkedin.handle}, $linkedinSubtitle',
+          name: linkedin.handle,
+          icon: const BrandIcon([_linkedinPath], viewBox: '0 1 22.56 23'),
+          stats: [
+            if (linkedin.followers != null)
+              [
+                const StatIcon(_followersPath),
+                .text('${linkedin.followers} followers'),
+              ]
+            else
+              [.text(linkedinSubtitle)],
           ],
-        ],
-      ),
-      DiscordCard(
-        href: discord.href,
-        name: discord.name,
-        online: discord.online,
-        members: discord.members,
-      ),
-    ]);
+          hoverCard: showLinkedInHover ? _LinkedInHoverCard(profile: linkedin) : null,
+        ),
+        ContactCard(
+          href: x.href,
+          label: '${x.screenName}, ${x.followers} followers',
+          name: x.screenName,
+          icon: const BrandIcon([_xPath], viewBox: '0.258 0 23.484 24'),
+          stats: [
+            [
+              const StatIcon(_followersPath),
+              .text('${x.followers} followers'),
+            ],
+          ],
+          hoverCard: _XHoverCard(profile: x),
+        ),
+        DiscordCard(
+          href: discord.href,
+          name: discord.name,
+          online: discord.online,
+          members: discord.members,
+          iconUrl: discord.iconUrl,
+          description: discord.description,
+          channelName: discord.channelName,
+        ),
+      ],
+    );
   }
 }
 
 @client
 class DiscordCard extends StatefulComponent {
-  const DiscordCard({required this.href, required this.name, required this.online, required this.members, super.key});
+  const DiscordCard({
+    required this.href,
+    required this.name,
+    required this.online,
+    required this.members,
+    this.iconUrl,
+    this.description,
+    this.channelName,
+    super.key,
+  });
 
   final String href;
   final String name;
   final int online;
   final int members;
+  final String? iconUrl;
+  final String? description;
+  final String? channelName;
 
   @override
   State<DiscordCard> createState() => _DiscordCardState();
@@ -122,6 +157,27 @@ class _DiscordCardState extends State<DiscordCard> {
           .text('$_members'),
         ],
       ],
+      hoverCard: .fragment([
+        _HoverCardHeader(
+          title: component.name,
+          subtitle: component.channelName != null ? '#${component.channelName}' : 'Discord Server',
+          avatarUrl: component.iconUrl,
+          squircle: true,
+        ),
+        if (component.description case final description?) p(classes: 'hover-card-bio', [.text(description)]),
+        div(classes: 'hover-card-stats', [
+          span(classes: 'hover-card-stat', [
+            span(classes: 'presence', attributes: {'aria-hidden': 'true'}, []),
+            span(classes: 'hover-card-stat-value', [.text('$_online')]),
+            .text('online'),
+          ]),
+          span(classes: 'hover-card-stat', [
+            span(classes: 'presence members', attributes: {'aria-hidden': 'true'}, []),
+            span(classes: 'hover-card-stat-value', [.text('$_members')]),
+            .text('members'),
+          ]),
+        ]),
+      ]),
     );
   }
 }
@@ -133,6 +189,7 @@ class ContactCard extends StatelessComponent {
     required this.name,
     required this.icon,
     required this.stats,
+    this.hoverCard,
     super.key,
   });
 
@@ -141,27 +198,195 @@ class ContactCard extends StatelessComponent {
   final String name;
   final Component icon;
   final List<List<Component>> stats;
+  final Component? hoverCard;
 
   @override
   Component build(BuildContext context) {
-    return a(
-      classes: 'contact-card',
-      href: href,
-      target: .blank,
-      referrerPolicy: .noReferrer,
-      attributes: {'aria-label': label, 'rel': 'noopener noreferrer'},
-      [
-        icon,
-        span(classes: 'contact-copy', [
-          span(classes: 'contact-name', [.text(name)]),
-          if (stats.isNotEmpty)
-            span(classes: 'contact-stats', [
-              for (final stat in stats) span(classes: 'contact-stat', stat),
+    return div(classes: 'contact-item', [
+      a(
+        classes: 'contact-card',
+        href: href,
+        target: .blank,
+        referrerPolicy: .noReferrer,
+        attributes: {'aria-label': label, 'rel': 'noopener noreferrer'},
+        [
+          icon,
+          span(classes: 'contact-copy', [
+            span(classes: 'contact-name', [.text(name)]),
+            if (stats.isNotEmpty)
+              span(classes: 'contact-stats', [
+                for (final stat in stats) span(classes: 'contact-stat', stat),
+              ]),
+          ]),
+        ],
+      ),
+      if (hoverCard case final card?) div(classes: 'hover-card', attributes: {'aria-hidden': 'true'}, [card]),
+    ]);
+  }
+}
+
+class _GitHubHoverCard extends StatelessComponent {
+  const _GitHubHoverCard({required this.profile});
+
+  final GitHubProfile profile;
+
+  @override
+  Component build(BuildContext context) {
+    final subtitle = profile.createdAt != null
+        ? '@${profile.login} · Joined ${profile.createdAt!.year}'
+        : '@${profile.login}';
+
+    return .fragment([
+      _HoverCardHeader(
+        title: profile.name ?? profile.login,
+        subtitle: subtitle,
+        avatarUrl: profile.avatarUrl,
+      ),
+      if (profile.bio case final bio?) p(classes: 'hover-card-bio', [.text(bio)]),
+      if (profile.company case final company?) p(classes: 'hover-card-meta', [.text(company)]),
+      _HoverCardStats(
+        stats: [
+          (value: formatLargeNum(profile.publicRepos), label: 'repos'),
+          (value: formatLargeNum(profile.followers), label: 'followers'),
+          (value: formatLargeNum(profile.following), label: 'following'),
+        ],
+      ),
+    ]);
+  }
+}
+
+class _LinkedInHoverCard extends StatelessComponent {
+  const _LinkedInHoverCard({required this.profile});
+
+  final LinkedInProfile profile;
+
+  @override
+  Component build(BuildContext context) {
+    final roles = profile.experience.take(3).toList();
+
+    return .fragment([
+      _HoverCardHeader(
+        title: profile.name ?? profile.handle,
+        subtitle: profile.headline,
+        avatarUrl: profile.avatarUrl,
+      ),
+      if (profile.location case final location?) p(classes: 'hover-card-meta', [.text(location)]),
+      if (roles.isNotEmpty)
+        div(classes: 'hover-card-roles', [
+          for (final role in roles)
+            div(classes: 'hover-card-role', [
+              span(classes: 'hover-card-role-title', [
+                .text(role.company != null ? '${role.title} · ${role.company}' : role.title),
+              ]),
+              if (_formatDateRange(role.startDate, role.endDate) case final dates?)
+                span(classes: 'hover-card-role-meta', [.text(dates)]),
             ]),
         ]),
-      ],
-    );
+    ]);
   }
+}
+
+class _XHoverCard extends StatelessComponent {
+  const _XHoverCard({required this.profile});
+
+  final XProfile profile;
+
+  @override
+  Component build(BuildContext context) {
+    final subtitle = profile.createdAt != null
+        ? '@${profile.screenName} · Joined ${profile.createdAt!.year}'
+        : '@${profile.screenName}';
+
+    return .fragment([
+      _HoverCardHeader(
+        title: profile.name ?? '@${profile.screenName}',
+        subtitle: subtitle,
+        avatarUrl: profile.avatarUrl,
+      ),
+      if (profile.bio case final bio?) p(classes: 'hover-card-bio', [.text(bio)]),
+      if (profile.location case final location?) p(classes: 'hover-card-meta', [.text(location)]),
+      _HoverCardStats(
+        stats: [
+          (value: formatLargeNum(profile.followers), label: 'followers'),
+          if (profile.following case final following?) (value: formatLargeNum(following), label: 'following'),
+          if (profile.posts case final posts?) (value: formatLargeNum(posts), label: 'posts'),
+        ],
+      ),
+    ]);
+  }
+}
+
+class _HoverCardHeader extends StatelessComponent {
+  const _HoverCardHeader({
+    required this.title,
+    this.subtitle,
+    this.avatarUrl,
+    this.squircle = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? avatarUrl;
+  final bool squircle;
+
+  @override
+  Component build(BuildContext context) {
+    return div(classes: 'hover-card-header', [
+      if (avatarUrl case final url?)
+        img(
+          classes: squircle ? 'hover-card-avatar squircle' : 'hover-card-avatar',
+          src: url,
+          alt: '',
+          width: 40,
+          height: 40,
+          loading: .lazy,
+          referrerPolicy: .noReferrer,
+        ),
+      div(classes: 'hover-card-heading', [
+        span(classes: 'hover-card-title', [.text(title)]),
+        if (subtitle case final sub?) span(classes: 'hover-card-subtitle', [.text(sub)]),
+      ]),
+    ]);
+  }
+}
+
+class _HoverCardStats extends StatelessComponent {
+  const _HoverCardStats({required this.stats});
+
+  final List<({String value, String label})> stats;
+
+  @override
+  Component build(BuildContext context) {
+    return div(classes: 'hover-card-stats', [
+      for (final stat in stats)
+        span(classes: 'hover-card-stat', [
+          span(classes: 'hover-card-stat-value', [.text(stat.value)]),
+          .text(stat.label),
+        ]),
+    ]);
+  }
+}
+
+String? _formatDateRange(String? startDate, String? endDate) {
+  final start = startDate == null ? null : _formatLinkedInDate(startDate);
+  final end = endDate == null ? null : _formatLinkedInDate(endDate);
+  if (start == null && end == null) return null;
+  if (start != null && end != null) return '$start – $end';
+  if (start != null) return '$start – Present';
+  return end;
+}
+
+String _formatLinkedInDate(String raw) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final parts = raw.split('-');
+  if (parts.length >= 2) {
+    final year = parts[0];
+    final month = int.tryParse(parts[1]);
+    if (month != null && month >= 1 && month <= 12) {
+      return '${months[month - 1]} $year';
+    }
+  }
+  return raw;
 }
 
 class StatIcon extends StatelessComponent {

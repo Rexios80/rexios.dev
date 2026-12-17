@@ -159,6 +159,10 @@ List<StyleRule> get styles => [
     gap: .all(8.px),
     flex: const Flex(shrink: 0),
   ),
+  css('.contact-item').styles(
+    display: .flex,
+    position: .relative(),
+  ),
   css('.contact-card', [
     css('&, &:visited').styles(
       display: .flex,
@@ -180,6 +184,90 @@ List<StyleRule> get styles => [
       backgroundColor: _hover,
     ),
   ]),
+  css('.hover-card').styles(display: .none),
+  css('.hover-card-header').styles(
+    display: .flex,
+    alignItems: .center,
+    gap: .all(10.px),
+  ),
+  css('.hover-card-avatar').styles(
+    width: 40.px,
+    height: 40.px,
+    border: .all(color: _line, width: 1.px),
+    radius: .all(.circular(50.percent)),
+    flex: const Flex(shrink: 0),
+    raw: {'object-fit': 'cover'},
+  ),
+  css('.hover-card-avatar.squircle').styles(radius: .all(.circular(10.px))),
+  css('.hover-card-heading').styles(
+    display: .flex,
+    minWidth: Unit.zero,
+    flexDirection: .column,
+    gap: .all(2.px),
+  ),
+  css('.hover-card-title').styles(
+    fontSize: 13.px,
+    fontWeight: .w700,
+    lineHeight: 18.px,
+  ),
+  css('.hover-card-subtitle').styles(
+    color: _muted,
+    fontSize: 12.px,
+    lineHeight: 16.px,
+  ),
+  css('.hover-card-bio').styles(
+    color: const Color.rgba(255, 255, 255, 0.85),
+    fontSize: 12.px,
+    lineHeight: 17.px,
+  ),
+  css('.hover-card-meta').styles(
+    color: _muted,
+    fontSize: 11.px,
+    lineHeight: 15.px,
+  ),
+  css('.hover-card-stats').styles(
+    display: .flex,
+    flexWrap: .wrap,
+    alignItems: .center,
+    gap: .all(12.px),
+    color: _muted,
+    fontSize: 11.px,
+    lineHeight: 15.px,
+  ),
+  css('.hover-card-stat').styles(
+    display: .flex,
+    alignItems: .center,
+    gap: .all(4.px),
+  ),
+  css('.hover-card-stat-value').styles(
+    color: Colors.white,
+    fontWeight: .w700,
+  ),
+  css('.hover-card-roles').styles(
+    display: .flex,
+    padding: .only(top: 8.px),
+    border: .only(
+      top: BorderSide.solid(color: const Color.rgba(255, 255, 255, 0.08), width: 1.px),
+    ),
+    flexDirection: .column,
+    gap: .all(6.px),
+  ),
+  css('.hover-card-role').styles(
+    display: .flex,
+    flexDirection: .column,
+    gap: .all(1.px),
+  ),
+  css('.hover-card-role-title').styles(
+    color: Colors.white,
+    fontSize: 12.px,
+    fontWeight: .w700,
+    lineHeight: 16.px,
+  ),
+  css('.hover-card-role-meta').styles(
+    color: _muted,
+    fontSize: 11.px,
+    lineHeight: 15.px,
+  ),
   css('.contact-card .brand-icon').styles(
     width: Unit.auto,
     height: 20.px,
@@ -224,6 +312,53 @@ List<StyleRule> get styles => [
   css('.presence.members').styles(backgroundColor: Colors.white),
   css('.contact-stats:has(.presence)').styles(color: Colors.white),
   css('.brand-icon').styles(display: .block, raw: {'fill': 'currentColor'}),
+  css.media(.raw('(hover: hover) and (pointer: fine)'), [
+    css('.hover-card', [
+      css('&').styles(
+        display: .flex,
+        position: Position.absolute(top: const Unit.expression('calc(100% + 8px)'), right: Unit.zero),
+        zIndex: const ZIndex(20),
+        width: 280.px,
+        padding: .all(14.px),
+        border: .all(color: _line, width: 1.px),
+        radius: .all(.circular(10.px)),
+        opacity: 0,
+        visibility: .hidden,
+        shadow: BoxShadow(
+          offsetX: Unit.zero,
+          offsetY: 12.px,
+          blur: 32.px,
+          color: const Color.rgba(0, 0, 0, 0.55),
+        ),
+        pointerEvents: .none,
+        transition: const Transition.combine([
+          Transition('opacity', duration: Duration(milliseconds: 150), curve: Curve.ease),
+          Transition('transform', duration: Duration(milliseconds: 150), curve: Curve.ease),
+          Transition('visibility', duration: Duration(milliseconds: 150), curve: Curve.ease),
+        ]),
+        transform: .translate(y: (-4).px),
+        flexDirection: .column,
+        gap: .all(10.px),
+        color: Colors.white,
+        whiteSpace: .normal,
+        backgroundColor: const Color('#1e1e1e'),
+      ),
+      css('&::before').styles(
+        content: '',
+        position: Position.absolute(top: (-10).px, left: Unit.zero, right: Unit.zero),
+        height: 10.px,
+      ),
+    ]),
+    css('.contact-item:first-child .hover-card').styles(
+      raw: {'left': '0', 'right': 'auto'},
+    ),
+    css('.contact-item:hover .hover-card, .contact-item:focus-within .hover-card').styles(
+      opacity: 1,
+      visibility: .visible,
+      pointerEvents: .auto,
+      transform: .translate(y: Unit.zero),
+    ),
+  ]),
   css.media(.screen(maxWidth: 640.px), [
     css('.contact-bar').styles(
       justifyContent: .start,

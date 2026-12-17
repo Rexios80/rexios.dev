@@ -11,6 +11,8 @@ const _publishers = ['rexios.dev', 'vrchat.community', 'iodesignteam.com'];
 const _featuredRepo = 'Rexios80/hds_overlay';
 const _featuredPackage = 'hive_ce';
 const _githubUser = 'Rexios80';
+const _linkedinHandle = 'aaron-delory';
+const _linkedinUrl = 'https://www.linkedin.com/in/$_linkedinHandle';
 const _xUser = 'rexios';
 const _discordInvite = 'v5yAdrucdG';
 const _packageLimit = 10;
@@ -100,12 +102,13 @@ Map<String, dynamic> _asMap(Object? value) {
 }
 
 Future<ProfileStats> _fetchProfiles(http.Client client) async {
-  final (github, x, discord) = await (
+  final (github, linkedin, x, discord) = await (
     _fetchGitHubProfile(client),
+    _fetchLinkedInProfile(client),
     _fetchXProfile(client),
     _fetchDiscordProfile(client),
   ).wait;
-  return ProfileStats(github: github, x: x, discord: discord);
+  return ProfileStats(github: github, linkedin: linkedin, x: x, discord: discord);
 }
 
 Future<GitHubProfile> _fetchGitHubProfile(http.Client client) async {
@@ -113,9 +116,49 @@ Future<GitHubProfile> _fetchGitHubProfile(http.Client client) async {
   return GitHubProfile.fromGitHub(json);
 }
 
+Future<LinkedInProfile> _fetchLinkedInProfile(http.Client client) async {
+  final token = _env('MONID_API_KEY');
+  if (token == null) return LinkedInProfile.fallback;
+  try {
+    final response = await client
+        .post(
+          Uri.https('api.monid.ai', '/v1/run'),
+          headers: {
+            'User-Agent': 'rexios.dev',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({
+            'provider': 'sft',
+            'endpoint': '/free/linkedin/enrich',
+            'input': {
+              'body': {'url': _linkedinUrl},
+            },
+          }),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) return LinkedInProfile.fallback;
+    final json = _asMap(jsonDecode(response.body));
+    if (json['status'] != 'COMPLETED') return LinkedInProfile.fallback;
+    return LinkedInProfile.fromMonid(
+      _asMap(json['output']),
+      handle: _linkedinHandle,
+      fallbackHref: _linkedinUrl,
+    );
+  } catch (_) {
+    return LinkedInProfile.fallback;
+  }
+}
+
 Future<XProfile> _fetchXProfile(http.Client client) async {
   final json = _asMap(
-    await _getJson(client, Uri.https('api.x.com', '/2/users/by/username/$_xUser', {'user.fields': 'public_metrics'})),
+    await _getJson(
+      client,
+      Uri.https('api.x.com', '/2/users/by/username/$_xUser', {
+        'user.fields': 'public_metrics,description,profile_image_url,location,created_at',
+      }),
+    ),
   );
   return XProfile.fromApi(json);
 }
