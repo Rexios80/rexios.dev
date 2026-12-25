@@ -293,21 +293,21 @@ Future<PackageInfo> _fetchPackage(
 ) async {
   final json = _asMap(await _getJson(client, Uri.parse('$_pubApiRoot/packages/$name')));
   final pubspec = _asMap(_asMap(json['latest'])['pubspec']);
-  final homepage = pubspec['homepage'] as String?;
+  final repoUrl = pubspec['repository'] as String? ?? pubspec['homepage'] as String?;
   return PackageInfo(
     name: name,
     description: pubspec['description'] as String? ?? '',
     url: 'https://pub.dev/packages/$name',
     likes: score.likes,
     downloads: score.downloads,
-    stars: await _starsFor(client, homepage, starRequests),
+    stars: await _starsFor(client, repoUrl, starRequests),
   );
 }
 
-Future<int> _starsFor(http.Client client, String? homepage, Map<String, Future<int>> starRequests) {
+Future<int> _starsFor(http.Client client, String? repoUrl, Map<String, Future<int>> starRequests) {
   const prefix = 'https://github.com/';
-  if (homepage == null || !homepage.startsWith(prefix)) return Future.value(0);
-  final parts = homepage.substring(prefix.length).split('/');
+  if (repoUrl == null || !repoUrl.startsWith(prefix)) return Future.value(0);
+  final parts = repoUrl.substring(prefix.length).split('/');
   if (parts.length < 2 || parts[0].isEmpty || parts[1].isEmpty) return Future.value(0);
   final owner = parts[0];
   final repo = parts[1];
