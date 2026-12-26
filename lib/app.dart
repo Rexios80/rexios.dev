@@ -44,7 +44,6 @@ class App extends AsyncStatelessComponent {
             (label: 'pub.dev', href: data.hiveCe.url),
             const (label: 'GitHub', href: 'https://github.com/IO-Design-Team/hive_ce'),
             const (label: 'Docs', href: 'https://docs.hive.isar.community'),
-            const (label: 'Sponsor', href: 'https://github.com/sponsors/Rexios80'),
           ],
         ),
         const MadadSection(),
