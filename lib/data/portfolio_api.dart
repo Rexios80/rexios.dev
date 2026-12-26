@@ -7,7 +7,8 @@ import 'package:rexios_dev/data/models.dart';
 
 const _pubApiRoot = 'https://pub.dev/api';
 
-const _publishers = ['rexios.dev', 'vrchat.community', 'iodesignteam.com'];
+const pubPublishers = ['rexios.dev', 'iodesignteam.com', 'vrchat.community'];
+const _githubOrgs = ['IO-Design-Team'];
 const _featuredRepo = 'Rexios80/hds_overlay';
 const _featuredPackage = 'hive_ce';
 const _githubUser = 'Rexios80';
@@ -15,8 +16,7 @@ const _linkedinHandle = 'aaron-delory';
 const _linkedinUrl = 'https://www.linkedin.com/in/$_linkedinHandle';
 const _xUser = 'rexios';
 const _discordInvite = 'v5yAdrucdG';
-const _packageLimit = 10;
-const _repoLimit = 5;
+const _repoLimit = 6;
 const _maxConcurrent = 8;
 
 class PortfolioData {
@@ -25,6 +25,8 @@ class PortfolioData {
     required this.hiveCe,
     required this.repositories,
     required this.packages,
+    required this.totalPackages,
+    required this.totalMonthlyDownloads,
     required this.profiles,
   });
 
@@ -32,6 +34,8 @@ class PortfolioData {
   final PackageInfo hiveCe;
   final List<RepoInfo> repositories;
   final List<PackageInfo> packages;
+  final int totalPackages;
+  final int totalMonthlyDownloads;
   final ProfileStats profiles;
 }
 
@@ -47,18 +51,20 @@ Future<PortfolioData> loadPortfolio() async {
 
   final client = http.Client();
   try {
-    final (hds, hiveCe, repositories, packages, profiles) = await (
+    final repoLists = await _fetchRepoLists(client);
+    final (hds, packageSummary, repositories, profiles) = await (
       _fetchHds(client),
-      _fetchFeaturedPackage(client),
-      _fetchOtherRepos(client),
-      _fetchTopPackages(client),
+      _fetchPackages(client, repoLists.starsByRepo),
+      _fetchRepoDetails(client, repoLists.candidates),
       _fetchProfiles(client),
     ).wait;
     final data = PortfolioData(
       hds: hds,
-      hiveCe: hiveCe,
+      hiveCe: packageSummary.hiveCe,
       repositories: repositories,
-      packages: packages,
+      packages: packageSummary.packages,
+      totalPackages: packageSummary.totalPackages,
+      totalMonthlyDownloads: packageSummary.totalMonthlyDownloads,
       profiles: profiles,
     );
     _cache = data;
@@ -175,27 +181,53 @@ Future<RepoInfo> _fetchHds(http.Client client) async {
   return RepoInfo.fromGitHub(json);
 }
 
-Future<List<RepoInfo>> _fetchOtherRepos(http.Client client) async {
-  final names = <String>[];
-  for (var page = 1; page <= 10 && names.length < _repoLimit; page++) {
-    final decoded = await _getJson(
-      client,
-      Uri.https('api.github.com', '/users/Rexios80/repos', {'per_page': '100', 'page': '$page'}),
-    );
-    if (decoded is! List || decoded.isEmpty) break;
-    for (final item in decoded) {
-      final json = _asMap(item);
-      if (!_includeRepo(json)) continue;
-      names.add(json['name'] as String);
-      if (names.length == _repoLimit) break;
+typedef _RepoLists = ({
+  List<String> candidates,
+  Map<String, int> starsByRepo,
+});
+
+Future<_RepoLists> _fetchRepoLists(http.Client client) async {
+  final endpoints = [
+    '/users/$_githubUser/repos',
+    for (final org in _githubOrgs) '/orgs/$org/repos',
+  ];
+  final seen = <String>{};
+  final starsByRepo = <String, int>{};
+  final candidates = <({String fullName, int stars})>[];
+
+  for (final endpoint in endpoints) {
+    for (var page = 1; page <= 10; page++) {
+      final decoded = await _getJson(
+        client,
+        Uri.https('api.github.com', endpoint, {'per_page': '100', 'page': '$page'}),
+      );
+      if (decoded is! List || decoded.isEmpty) break;
+      for (final item in decoded) {
+        final json = _asMap(item);
+        final fullName = json['full_name'] as String?;
+        final stars = (json['stargazers_count'] as num?)?.toInt() ?? 0;
+        if (fullName != null && fullName.isNotEmpty) {
+          starsByRepo[fullName.toLowerCase()] = stars;
+        }
+        if (!_includeRepo(json) || fullName == null || !seen.add(fullName)) continue;
+        candidates.add((fullName: fullName, stars: stars));
+      }
+      if (decoded.length < 100) break;
     }
-    if (decoded.length < 100) break;
   }
 
+  candidates.sort((a, b) => b.stars.compareTo(a.stars));
+  return (
+    candidates: [for (final candidate in candidates.take(_repoLimit)) candidate.fullName],
+    starsByRepo: starsByRepo,
+  );
+}
+
+Future<List<RepoInfo>> _fetchRepoDetails(http.Client client, List<String> fullNames) async {
   // The list endpoint omits subscribers_count, so watcher counts come from each repo.
   final detailed = await Future.wait(
-    names.map((name) async {
-      final json = _asMap(await _getJson(client, Uri.https('api.github.com', '/repos/Rexios80/$name')));
+    fullNames.map((fullName) async {
+      final json = _asMap(await _getJson(client, Uri.https('api.github.com', '/repos/$fullName')));
       return RepoInfo.fromGitHub(json);
     }),
   );
@@ -206,11 +238,13 @@ Future<List<RepoInfo>> _fetchOtherRepos(http.Client client) async {
 bool _includeRepo(Map<String, dynamic> json) {
   if (json['full_name'] == _featuredRepo) return false;
   if (json['fork'] == true || json['archived'] == true) return false;
+  final name = json['name'] as String? ?? '';
+  if (name.isEmpty || name.endsWith('_test') || _isHiveCePackage(name)) return false;
   final description = json['description'] as String? ?? '';
   if (description.isEmpty || description.contains('rexios.dev:ignore')) return false;
   final homepage = json['homepage'] as String? ?? '';
   if (homepage.contains('pub.dev')) return false;
-  return (json['name'] as String?)?.isNotEmpty ?? false;
+  return true;
 }
 
 class _Score {
@@ -220,38 +254,69 @@ class _Score {
   final int downloads;
 }
 
-Future<List<PackageInfo>> _fetchTopPackages(http.Client client) async {
-  final names = <String>[];
+typedef _PackageSummary = ({
+  PackageInfo hiveCe,
+  List<PackageInfo> packages,
+  int totalPackages,
+  int totalMonthlyDownloads,
+});
+
+Future<_PackageSummary> _fetchPackages(http.Client client, Map<String, int> starsByRepo) async {
+  final entries = <({String name, String publisher})>[];
   final seen = <String>{};
-  for (final publisher in _publishers) {
+  for (final publisher in pubPublishers) {
     for (final name in await _publisherPackages(client, publisher)) {
-      if (_isHiveCePackage(name) || !seen.add(name)) continue;
-      names.add(name);
+      if (seen.add(name)) entries.add((name: name, publisher: publisher));
     }
   }
+  if (seen.add(_featuredPackage)) entries.add((name: _featuredPackage, publisher: 'iodesignteam.com'));
 
   final scores = await _pool(_maxConcurrent, [
-    for (final name in names) () => _fetchScore(client, name).timeout(const Duration(seconds: 10)),
+    for (final entry in entries) () => _fetchScore(client, entry.name).timeout(const Duration(seconds: 10)),
   ]);
 
-  final ranked = [for (var i = 0; i < names.length; i++) (name: names[i], score: scores[i])];
+  var totalMonthlyDownloads = 0;
+  ({String publisher, _Score score})? hiveCeEntry;
+  final ranked = <({String name, String publisher, _Score score})>[];
+  for (var i = 0; i < entries.length; i++) {
+    final entry = entries[i];
+    final score = scores[i];
+    totalMonthlyDownloads += score.downloads;
+    if (entry.name == _featuredPackage) {
+      hiveCeEntry = (publisher: entry.publisher, score: score);
+    }
+    if (!_isExcludedPackage(entry.name)) {
+      ranked.add((name: entry.name, publisher: entry.publisher, score: score));
+    }
+  }
   ranked.sort((a, b) => b.score.downloads.compareTo(a.score.downloads));
 
-  final starRequests = <String, Future<int>>{};
-  final packages = await Future.wait([
-    for (final entry in ranked.take(_packageLimit))
-      _fetchPackage(client, entry.name, entry.score, starRequests).timeout(const Duration(seconds: 10)),
-  ]);
+  final starRequests = <String, Future<int>>{
+    for (final entry in starsByRepo.entries) entry.key: Future.value(entry.value),
+  };
+  final (hiveCe, packages) = await (
+    _fetchPackage(client, _featuredPackage, hiveCeEntry!.publisher, hiveCeEntry.score, starRequests).timeout(
+      const Duration(seconds: 10),
+    ),
+    _pool(_maxConcurrent, [
+      for (final entry in ranked)
+        () => _fetchPackage(client, entry.name, entry.publisher, entry.score, starRequests).timeout(
+          const Duration(seconds: 10),
+        ),
+    ]),
+  ).wait;
   packages.sort((a, b) => b.downloads.compareTo(a.downloads));
-  return packages;
+  return (
+    hiveCe: hiveCe,
+    packages: packages,
+    totalPackages: entries.length,
+    totalMonthlyDownloads: totalMonthlyDownloads,
+  );
 }
 
 bool _isHiveCePackage(String name) => name == _featuredPackage || name.startsWith('${_featuredPackage}_');
 
-Future<PackageInfo> _fetchFeaturedPackage(http.Client client) async {
-  final score = await _fetchScore(client, _featuredPackage);
-  return _fetchPackage(client, _featuredPackage, score, {});
-}
+bool _isExcludedPackage(String name) => _isHiveCePackage(name) || name.endsWith('_platform_interface');
 
 Future<List<String>> _publisherPackages(http.Client client, String publisher) async {
   final names = <String>[];
@@ -288,6 +353,7 @@ Future<_Score> _fetchScore(http.Client client, String name) async {
 Future<PackageInfo> _fetchPackage(
   http.Client client,
   String name,
+  String publisher,
   _Score score,
   Map<String, Future<int>> starRequests,
 ) async {
@@ -298,6 +364,8 @@ Future<PackageInfo> _fetchPackage(
     name: name,
     description: pubspec['description'] as String? ?? '',
     url: 'https://pub.dev/packages/$name',
+    version: pubspec['version'] as String? ?? '',
+    publisher: publisher,
     likes: score.likes,
     downloads: score.downloads,
     stars: await _starsFor(client, repoUrl, starRequests),
@@ -310,10 +378,17 @@ Future<int> _starsFor(http.Client client, String? repoUrl, Map<String, Future<in
   final parts = repoUrl.substring(prefix.length).split('/');
   if (parts.length < 2 || parts[0].isEmpty || parts[1].isEmpty) return Future.value(0);
   final owner = parts[0];
-  final repo = parts[1];
-  return starRequests.putIfAbsent('$owner/$repo', () async {
-    final json = _asMap(await _getJson(client, Uri.https('api.github.com', '/repos/$owner/$repo')));
-    return RepoInfo.fromGitHub(json).stars;
+  final rawRepo = parts[1];
+  final repo = rawRepo.endsWith('.git') ? rawRepo.substring(0, rawRepo.length - 4) : rawRepo;
+  if (repo.isEmpty) return Future.value(0);
+  final key = '$owner/$repo'.toLowerCase();
+  return starRequests.putIfAbsent(key, () async {
+    try {
+      final json = _asMap(await _getJson(client, Uri.https('api.github.com', '/repos/$owner/$repo')));
+      return RepoInfo.fromGitHub(json).stars;
+    } catch (_) {
+      return 0;
+    }
   });
 }
 

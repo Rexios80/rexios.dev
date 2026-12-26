@@ -6,10 +6,14 @@ const _muted = Color.rgba(255, 255, 255, 0.7);
 const _divider = Color.rgba(255, 255, 255, 0.38);
 const _line = Color.rgba(255, 255, 255, 0.16);
 const _hover = Color.rgba(255, 255, 255, 0.08);
+const _interactiveTransition = Transition.combine([
+  Transition('border-color', duration: Duration(milliseconds: 150), curve: Curve.ease),
+  Transition('background-color', duration: Duration(milliseconds: 150), curve: Curve.ease),
+  Transition('color', duration: Duration(milliseconds: 150), curve: Curve.ease),
+]);
 
 @css
 List<StyleRule> get styles => [
-  css.import('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap'),
   css('*, *::before, *::after').styles(boxSizing: .borderBox),
   css('html, body').styles(
     width: 100.percent,
@@ -26,6 +30,9 @@ List<StyleRule> get styles => [
   css('h1, h2, p').styles(margin: .zero),
   css('a').styles(color: _orange),
   css('a:visited').styles(color: _orange),
+  css('a:focus-visible, button:focus-visible').styles(
+    outline: Outline(color: _orange, style: .solid, width: OutlineWidth(2.px), offset: 2.px),
+  ),
   css('.page').styles(
     width: 100.percent,
     maxWidth: 1040.px,
@@ -35,14 +42,8 @@ List<StyleRule> get styles => [
   css('.page-header').styles(
     display: .flex,
     margin: .only(bottom: 48.px),
-    flexWrap: .wrap,
-    justifyContent: .spaceBetween,
-    alignItems: .center,
-    gap: .all(16.px),
-  ),
-  css('.page-heading').styles(
-    minWidth: Unit.zero,
-    flex: const Flex(grow: 1, shrink: 1, basis: Unit.zero),
+    flexDirection: .column,
+    alignItems: .start,
   ),
   css('.page-title').styles(
     textAlign: .start,
@@ -51,10 +52,33 @@ List<StyleRule> get styles => [
     lineHeight: 36.px,
   ),
   css('.page-intro').styles(
-    margin: .only(top: 8.px),
+    margin: .only(top: 6.px),
     color: _muted,
   ),
+  css('.featured-body .stats').styles(margin: .only(top: 16.px)),
   css('.project-section + .project-section').styles(margin: .only(top: 48.px)),
+  css('.section-header').styles(
+    display: .flex,
+    flexWrap: .wrap,
+    justifyContent: .spaceBetween,
+    alignItems: .baseline,
+    gap: Gap(row: 8.px, column: 16.px),
+  ),
+  css('.section-links').styles(
+    display: .flex,
+    flexWrap: .wrap,
+    alignItems: .center,
+    gap: .all(12.px),
+    fontSize: 12.px,
+    lineHeight: 16.px,
+  ),
+  css('.section-link', [
+    css('&, &:visited').styles(
+      color: _orange,
+      textDecoration: .none,
+    ),
+    css('&:hover').styles(textDecoration: TextDecoration(line: .underline)),
+  ]),
   css('.section-title').styles(
     margin: .zero,
     textAlign: .start,
@@ -62,6 +86,14 @@ List<StyleRule> get styles => [
     fontWeight: .w400,
     lineHeight: 28.px,
   ),
+  css('.section-title-link', [
+    css('&, &:visited').styles(
+      transition: _interactiveTransition,
+      color: .inherit,
+      textDecoration: .none,
+    ),
+    css('&:hover').styles(color: _orange),
+  ]),
   css('.section-subtitle').styles(
     margin: .only(top: 4.px),
     color: _muted,
@@ -75,39 +107,140 @@ List<StyleRule> get styles => [
     gap: .all(24.px),
   ),
   css('.featured-body').styles(display: .flex, flexDirection: .column),
-  css('.featured-media', [
-    css('&, &:visited').styles(
-      display: .block,
-      border: .all(color: _line, width: 1.px),
-      radius: .all(.circular(8.px)),
-      overflow: .hidden,
-      cursor: .pointer,
-      lineHeight: .zero,
-    ),
-    css('&:hover').styles(
-      border: .all(color: _orange, width: 1.px),
-    ),
-  ]),
+  css('.featured-media').styles(
+    display: .block,
+    border: .all(color: _line, width: 1.px),
+    radius: .all(.circular(8.px)),
+    overflow: .hidden,
+    lineHeight: .zero,
+  ),
   css('.project-copy').styles(
     margin: .only(top: 16.px),
     fontSize: 14.px,
     lineHeight: 20.px,
   ),
-  css('.featured-body .stats').styles(margin: .only(top: 16.px)),
-  css('.project-image').styles(display: .block, width: 100.percent, height: .auto),
-  css('.project-list').styles(
+  css('.project-links').styles(
+    display: .flex,
+    margin: .only(top: 14.px),
+    flexWrap: .wrap,
+    gap: .all(8.px),
+  ),
+  css('.project-link', [
+    css('&, &:visited').styles(
+      display: .inlineFlex,
+      padding: .symmetric(vertical: 5.px, horizontal: 10.px),
+      border: .all(color: _line, width: 1.px),
+      radius: .all(.circular(6.px)),
+      transition: _interactiveTransition,
+      alignItems: .center,
+      color: _orange,
+      fontSize: 12.px,
+      fontWeight: .w700,
+      textDecoration: .none,
+      lineHeight: 16.px,
+    ),
+    css('&:hover').styles(
+      border: .all(color: _orange, width: 1.px),
+      backgroundColor: _hover,
+    ),
+  ]),
+  css('.filter-bar').styles(
+    display: .flex,
+    margin: .only(top: 16.px),
+    flexWrap: .wrap,
+    gap: .all(8.px),
+  ),
+  css('.filter-chip', [
+    css('&').styles(
+      padding: .symmetric(vertical: 5.px, horizontal: 12.px),
+      border: .all(color: _line, width: 1.px),
+      radius: .all(.circular(999.px)),
+      cursor: .pointer,
+      transition: _interactiveTransition,
+      color: _muted,
+      fontFamily: .inherit,
+      fontSize: 12.px,
+      lineHeight: 16.px,
+      backgroundColor: Colors.transparent,
+    ),
+    css('&:hover').styles(
+      border: .all(color: _divider, width: 1.px),
+      color: Colors.white,
+      backgroundColor: _hover,
+    ),
+    css('&.active').styles(
+      border: .all(color: _orange, width: 1.px),
+      color: _orange,
+      backgroundColor: const Color.rgba(255, 183, 77, 0.12),
+    ),
+  ]),
+  css('.show-more-row').styles(
+    display: .flex,
+    margin: .only(top: 16.px),
+    justifyContent: .center,
+  ),
+  css('.show-more-btn', [
+    css('&').styles(
+      padding: .symmetric(vertical: 8.px, horizontal: 16.px),
+      border: .all(color: _line, width: 1.px),
+      radius: .all(.circular(8.px)),
+      cursor: .pointer,
+      transition: _interactiveTransition,
+      color: Colors.white,
+      fontFamily: .inherit,
+      fontSize: 12.px,
+      fontWeight: .w700,
+      lineHeight: 16.px,
+      backgroundColor: Colors.transparent,
+    ),
+    css('&:hover').styles(
+      border: .all(color: _orange, width: 1.px),
+      color: _orange,
+      backgroundColor: _hover,
+    ),
+  ]),
+  css('.experience-list').styles(
     display: .flex,
     margin: .only(top: 20.px),
     flexDirection: .column,
+    gap: .all(10.px),
+  ),
+  css('.experience-card').styles(
+    display: .flex,
+    padding: .symmetric(vertical: 12.px, horizontal: 16.px),
+    border: .all(color: _line, width: 1.px),
+    radius: .all(.circular(8.px)),
+    flexWrap: .wrap,
+    justifyContent: .spaceBetween,
+    alignItems: .baseline,
+    gap: Gap(row: 4.px, column: 16.px),
+  ),
+  css('.experience-title').styles(
+    fontSize: 14.px,
+    fontWeight: .w700,
+    lineHeight: 20.px,
+  ),
+  css('.experience-dates').styles(
+    color: _muted,
+    fontSize: 12.px,
+    lineHeight: 16.px,
+  ),
+  css('.project-image').styles(display: .block, width: 100.percent, height: .auto),
+  css('.project-list').styles(
+    display: .grid,
+    margin: .only(top: 20.px),
     gap: .all(12.px),
+    raw: {'grid-template-columns': 'minmax(0, 1fr)'},
   ),
   css('.project-card', [
     css('&, &:visited').styles(
-      display: .block,
+      display: .flex,
       padding: .all(16.px),
       border: .all(color: _line, width: 1.px),
       radius: .all(.circular(8.px)),
       cursor: .pointer,
+      transition: _interactiveTransition,
+      flexDirection: .column,
       color: .inherit,
       textDecoration: .none,
     ),
@@ -118,14 +251,29 @@ List<StyleRule> get styles => [
   ]),
   css('.project-card-header').styles(
     display: .flex,
-    flexDirection: .column,
-    alignItems: .start,
-    gap: .all(8.px),
+    flexWrap: .wrap,
+    justifyContent: .spaceBetween,
+    alignItems: .center,
+    gap: Gap(row: 8.px, column: 16.px),
+  ),
+  css('.project-name-group').styles(
+    display: .flex,
+    flexWrap: .wrap,
+    alignItems: .center,
+    gap: Gap(row: 4.px, column: 8.px),
   ),
   css('.project-name').styles(
     fontSize: 14.px,
     fontWeight: .w700,
     raw: {'overflow-wrap': 'anywhere'},
+  ),
+  css('.project-badge').styles(
+    padding: .symmetric(vertical: 1.px, horizontal: 6.px),
+    border: .all(color: _line, width: 1.px),
+    radius: .all(.circular(4.px)),
+    color: _muted,
+    fontSize: 11.px,
+    lineHeight: 16.px,
   ),
   css('.project-description').styles(
     margin: .only(top: 10.px),
@@ -146,18 +294,48 @@ List<StyleRule> get styles => [
     fontSize: 12.px,
     lineHeight: 16.px,
   ),
-  css('.built-with').styles(
+  css('.page-footer').styles(
     display: .flex,
-    margin: .only(top: 32.px),
-    justifyContent: .center,
+    padding: .only(top: 24.px),
+    border: .only(
+      top: BorderSide.solid(color: _line, width: 1.px),
+    ),
+    margin: .only(top: 48.px),
+    flexWrap: .wrap,
+    justifyContent: .spaceBetween,
+    alignItems: .center,
+    gap: .all(16.px),
   ),
-  css('.built-with a').styles(display: .flex, textDecoration: .none, lineHeight: .zero),
-  css('.contact-bar').styles(
+  css('.footer-meta').styles(
     display: .flex,
     flexWrap: .wrap,
-    justifyContent: .end,
+    alignItems: .center,
+    gap: Gap(row: 6.px, column: 16.px),
+  ),
+  css('.footer-link', [
+    css('&, &:visited').styles(
+      transition: _interactiveTransition,
+      color: _muted,
+      fontSize: 12.px,
+      textDecoration: .none,
+      lineHeight: 16.px,
+    ),
+    css('&:hover').styles(
+      color: _orange,
+      textDecoration: TextDecoration(line: .underline),
+    ),
+  ]),
+  css('.footer-updated').styles(
+    color: _muted,
+    fontSize: 12.px,
+    lineHeight: 16.px,
+  ),
+  css('.built-with').styles(display: .flex, textDecoration: .none, lineHeight: .zero),
+  css('.contact-bar').styles(
+    display: .flex,
+    margin: .only(top: 16.px),
+    flexWrap: .wrap,
     gap: .all(8.px),
-    flex: const Flex(shrink: 0),
   ),
   css('.contact-item').styles(
     display: .flex,
@@ -170,6 +348,7 @@ List<StyleRule> get styles => [
       border: .all(color: _line, width: 1.px),
       radius: .all(.circular(8.px)),
       cursor: .pointer,
+      transition: _interactiveTransition,
       alignItems: .center,
       gap: .all(8.px),
       flex: const Flex(shrink: 0),
@@ -312,11 +491,12 @@ List<StyleRule> get styles => [
   css('.presence.members').styles(backgroundColor: Colors.white),
   css('.contact-stats:has(.presence)').styles(color: Colors.white),
   css('.brand-icon').styles(display: .block, raw: {'fill': 'currentColor'}),
+  css('.brand-icon.outline').styles(raw: {'fill': 'none'}),
   css.media(.raw('(hover: hover) and (pointer: fine)'), [
     css('.hover-card', [
       css('&').styles(
         display: .flex,
-        position: Position.absolute(top: const Unit.expression('calc(100% + 8px)'), right: Unit.zero),
+        position: Position.absolute(top: const Unit.expression('calc(100% + 8px)'), left: Unit.zero),
         zIndex: const ZIndex(20),
         width: 280.px,
         padding: .all(14.px),
@@ -349,9 +529,6 @@ List<StyleRule> get styles => [
         height: 10.px,
       ),
     ]),
-    css('.contact-item:first-child .hover-card').styles(
-      raw: {'left': '0', 'right': 'auto'},
-    ),
     css('.contact-item:hover .hover-card, .contact-item:focus-within .hover-card').styles(
       opacity: 1,
       visibility: .visible,
@@ -359,10 +536,17 @@ List<StyleRule> get styles => [
       transform: .translate(y: Unit.zero),
     ),
   ]),
-  css.media(.screen(maxWidth: 640.px), [
-    css('.contact-bar').styles(
-      justifyContent: .start,
-      flex: Flex.basis(100.percent),
+  css.media(.raw('(prefers-reduced-motion: reduce)'), [
+    css(
+      '.hover-card, .project-card, .contact-card, .project-link, .section-title-link, .footer-link, .filter-chip, .show-more-btn',
+    ).styles(
+      transform: .none,
+      raw: {'transition': 'none'},
+    ),
+  ]),
+  css.media(.screen(minWidth: 760.px), [
+    css('.project-list').styles(
+      raw: {'grid-template-columns': 'repeat(2, minmax(0, 1fr))'},
     ),
   ]),
   css.media(.screen(minWidth: 840.px), [
