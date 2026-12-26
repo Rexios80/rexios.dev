@@ -8,6 +8,8 @@ import 'package:jaspr/client.dart';
 
 import 'package:rexios_dev/components/contact_bar.dart'
     deferred as _contact_bar;
+import 'package:rexios_dev/components/package_directory.dart'
+    deferred as _package_directory;
 
 /// Default [ClientOptions] for use with your Jaspr project.
 ///
@@ -38,6 +40,14 @@ ClientOptions get defaultClientOptions => ClientOptions(
         channelName: p.get<String?>('channelName'),
       ),
       loader: _contact_bar.loadLibrary,
+    ),
+    'package_directory': ClientLoader(
+      (p) => _package_directory.PackageDirectory(
+        packages: p.get<List<Object?>>('packages').cast<Map<String, Object?>>(),
+        publishers: p.get<List<Object?>>('publishers').cast<String>(),
+        initialLimit: p.get<int>('initialLimit'),
+      ),
+      loader: _package_directory.loadLibrary,
     ),
   },
 );

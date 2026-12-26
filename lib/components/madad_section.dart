@@ -8,12 +8,13 @@ class MadadSection extends StatelessComponent {
   Component build(BuildContext context) {
     return const FeaturedProject(
       title: 'Project Madad Maps',
-      stack: 'Flutter/Firebase',
+      stack: 'Flutter/Firebase · Archived',
       description:
-          'A live updating map of hospital bed availability in India. India currently has no centralized method of showing this information. A Firebase Cloud Function periodically scrapes hundreds of websites to get the hospital bed availability data and stores it in a Realtime Database for the website to access.',
-      href: 'https://beta.madadmaps.com',
-      imageSrc: 'images/pmm.png',
+          'A live-updating map of hospital bed, oxygen, and ventilator availability across India built during the COVID-19 pandemic. A Firebase Cloud Function periodically scraped hundreds of government websites and stored availability data in a Realtime Database for the web app to display.',
+      imageSrc: 'images/pmm.webp',
       imageAlt: 'Project Madad Maps',
+      imageWidth: 1717,
+      imageHeight: 1010,
     );
   }
 }

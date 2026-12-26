@@ -78,6 +78,15 @@ class ContactBar extends StatelessComponent {
           description: discord.description,
           channelName: discord.channelName,
         ),
+        const ContactCard(
+          href: 'https://github.com/sponsors/Rexios80',
+          label: 'Sponsor Rexios80 on GitHub',
+          name: 'Sponsor',
+          icon: BrandIcon(_sponsorPaths, outline: true),
+          stats: [
+            [.text('GitHub Sponsors')],
+          ],
+        ),
       ],
     );
   }
@@ -122,9 +131,9 @@ class _DiscordCardState extends State<DiscordCard> {
 
   Future<void> _refresh() async {
     try {
-      final response = await http.get(
-        Uri.https('discord.com', '/api/v10/invites/$_discordInvite', {'with_counts': 'true'}),
-      );
+      final response = await http
+          .get(Uri.https('discord.com', '/api/v10/invites/$_discordInvite', {'with_counts': 'true'}))
+          .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200 || !mounted) return;
       final data = jsonDecode(response.body);
       if (data is! Map) return;
@@ -135,7 +144,7 @@ class _DiscordCardState extends State<DiscordCard> {
         _online = online;
         _members = members;
       });
-    } on Object {
+    } catch (_) {
       // Keep the counts written at build time.
     }
   }
@@ -278,8 +287,7 @@ class _LinkedInHoverCard extends StatelessComponent {
               span(classes: 'hover-card-role-title', [
                 .text(role.company != null ? '${role.title} · ${role.company}' : role.title),
               ]),
-              if (_formatDateRange(role.startDate, role.endDate) case final dates?)
-                span(classes: 'hover-card-role-meta', [.text(dates)]),
+              if (role.dateRange case final dates?) span(classes: 'hover-card-role-meta', [.text(dates)]),
             ]),
         ]),
     ]);
@@ -367,28 +375,6 @@ class _HoverCardStats extends StatelessComponent {
   }
 }
 
-String? _formatDateRange(String? startDate, String? endDate) {
-  final start = startDate == null ? null : _formatLinkedInDate(startDate);
-  final end = endDate == null ? null : _formatLinkedInDate(endDate);
-  if (start == null && end == null) return null;
-  if (start != null && end != null) return '$start – $end';
-  if (start != null) return '$start – Present';
-  return end;
-}
-
-String _formatLinkedInDate(String raw) {
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  final parts = raw.split('-');
-  if (parts.length >= 2) {
-    final year = parts[0];
-    final month = int.tryParse(parts[1]);
-    if (month != null && month >= 1 && month <= 12) {
-      return '${months[month - 1]} $year';
-    }
-  }
-  return raw;
-}
-
 class StatIcon extends StatelessComponent {
   const StatIcon(this.paths, {super.key});
 
@@ -416,23 +402,38 @@ class StatIcon extends StatelessComponent {
 }
 
 class BrandIcon extends StatelessComponent {
-  const BrandIcon(this.paths, {this.viewBox = '0 0 24 24', super.key});
+  const BrandIcon(this.paths, {this.viewBox = '0 0 24 24', this.outline = false, super.key});
 
   final List<String> paths;
   final String viewBox;
+  final bool outline;
 
   @override
   Component build(BuildContext context) {
     return svg(
-      classes: 'brand-icon',
+      classes: outline ? 'brand-icon outline' : 'brand-icon',
       viewBox: viewBox,
-      attributes: {'aria-hidden': 'true', 'focusable': 'false'},
+      attributes: {
+        'aria-hidden': 'true',
+        'focusable': 'false',
+        if (outline) ...{
+          'fill': 'none',
+          'stroke': 'currentColor',
+          'stroke-width': '2',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        },
+      },
       [for (final pathData in paths) path(d: pathData, [])],
     );
   }
 }
 
 const _discordInvite = 'v5yAdrucdG';
+
+const _sponsorPaths = [
+  'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+];
 
 const _followersPath = [
   'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',

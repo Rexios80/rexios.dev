@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#121212",
     "theme_color": "#FF9800",
-    "description": "Hi! I'm Rexios.",
+    "description": "Hi! I'm Rexios, a Dart & Flutter engineer and open-source maintainer.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

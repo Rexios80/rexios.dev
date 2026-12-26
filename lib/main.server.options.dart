@@ -6,6 +6,8 @@
 
 import 'package:jaspr/server.dart';
 import 'package:rexios_dev/components/contact_bar.dart' as _contact_bar;
+import 'package:rexios_dev/components/package_directory.dart'
+    as _package_directory;
 import 'package:rexios_dev/styles.dart' as _styles;
 
 /// Default [ServerOptions] for use with your Jaspr project.
@@ -31,6 +33,11 @@ ServerOptions get defaultServerOptions => ServerOptions(
       'contact_bar',
       params: __contact_barDiscordCard,
     ),
+    _package_directory.PackageDirectory:
+        ClientTarget<_package_directory.PackageDirectory>(
+          'package_directory',
+          params: __package_directoryPackageDirectory,
+        ),
   },
   styles: () => [..._styles.styles],
 );
@@ -43,4 +50,11 @@ Map<String, Object?> __contact_barDiscordCard(_contact_bar.DiscordCard c) => {
   'iconUrl': c.iconUrl,
   'description': c.description,
   'channelName': c.channelName,
+};
+Map<String, Object?> __package_directoryPackageDirectory(
+  _package_directory.PackageDirectory c,
+) => {
+  'packages': c.packages,
+  'publishers': c.publishers,
+  'initialLimit': c.initialLimit,
 };

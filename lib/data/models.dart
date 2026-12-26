@@ -6,6 +6,7 @@ class RepoInfo {
     required this.watchers,
     required this.stars,
     required this.forks,
+    this.language,
   });
 
   final String name;
@@ -14,15 +15,18 @@ class RepoInfo {
   final int watchers;
   final int stars;
   final int forks;
+  final String? language;
 
   factory RepoInfo.fromGitHub(Map<String, dynamic> json) {
+    final rawDescription = json['description'] as String? ?? '';
     return RepoInfo(
       name: json['name'] as String? ?? '',
-      description: json['description'] as String? ?? '',
+      description: rawDescription.replaceAll(RegExp(r'[\u200E\u200F\u202A-\u202E]'), '').trim(),
       htmlUrl: json['html_url'] as String? ?? '',
       watchers: _requireInt(json['subscribers_count'], 'subscribers_count'),
       stars: _requireInt(json['stargazers_count'], 'stargazers_count'),
       forks: _requireInt(json['forks_count'], 'forks_count'),
+      language: _optionalString(json['language']),
     );
   }
 }
@@ -32,6 +36,8 @@ class PackageInfo {
     required this.name,
     required this.description,
     required this.url,
+    required this.version,
+    required this.publisher,
     required this.likes,
     required this.downloads,
     required this.stars,
@@ -40,9 +46,33 @@ class PackageInfo {
   final String name;
   final String description;
   final String url;
+  final String version;
+  final String publisher;
   final int likes;
   final int downloads;
   final int stars;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'url': url,
+    'version': version,
+    'publisher': publisher,
+    'likes': likes,
+    'downloads': downloads,
+    'stars': stars,
+  };
+
+  factory PackageInfo.fromJson(Map<String, Object?> json) => PackageInfo(
+    name: json['name'] as String,
+    description: json['description'] as String,
+    url: json['url'] as String,
+    version: json['version'] as String,
+    publisher: json['publisher'] as String,
+    likes: _requireInt(json['likes'], 'likes'),
+    downloads: _requireInt(json['downloads'], 'downloads'),
+    stars: _requireInt(json['stars'], 'stars'),
+  );
 }
 
 class ProfileStats {
@@ -101,6 +131,28 @@ class LinkedInExperience {
   final String? company;
   final String? startDate;
   final String? endDate;
+
+  String? get dateRange {
+    final start = startDate == null ? null : _formatLinkedInDate(startDate!);
+    final end = endDate == null ? null : _formatLinkedInDate(endDate!);
+    if (start == null && end == null) return null;
+    if (start != null && end != null) return '$start – $end';
+    if (start != null) return '$start – Present';
+    return end;
+  }
+}
+
+String _formatLinkedInDate(String raw) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final parts = raw.split('-');
+  if (parts.length >= 2) {
+    final year = parts[0];
+    final month = int.tryParse(parts[1]);
+    if (month != null && month >= 1 && month <= 12) {
+      return '${months[month - 1]} $year';
+    }
+  }
+  return raw;
 }
 
 class LinkedInProfile {
