@@ -71,9 +71,8 @@ List<Component> _sharedHead() => [
   link(rel: 'preconnect', href: 'https://fonts.googleapis.com'),
   link(rel: 'preconnect', href: 'https://fonts.gstatic.com', attributes: const {'crossorigin': ''}),
   link(rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap'),
-  link(rel: 'icon', href: 'favicon.png', type: 'image/png'),
-  link(rel: 'apple-touch-icon', href: 'icons/Icon-192.png'),
-  link(rel: 'manifest', href: 'manifest.json'),
+  link(rel: 'icon', href: '/favicon.png', type: 'image/png'),
+  link(rel: 'apple-touch-icon', href: '/icons/Icon-192.png'),
 ];
 
 Document _homeDocument() => Document(
@@ -92,6 +91,7 @@ Document _homeDocument() => Document(
   head: [
     link(rel: 'canonical', href: _siteUrl),
     ..._sharedHead(),
+    link(rel: 'manifest', href: '/manifest.json'),
     meta(attributes: const {'property': 'og:type'}, content: 'website'),
     meta(attributes: const {'property': 'og:site_name'}, content: _siteTitle),
     meta(attributes: const {'property': 'og:url'}, content: _siteUrl),

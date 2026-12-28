@@ -8,7 +8,7 @@ class JustHowPrivacyPage extends StatelessComponent {
   Component build(BuildContext context) {
     return main_(classes: 'page privacy-page', [
       header(classes: 'page-header', [
-        a(classes: 'back-link', href: '/', [.text('rexios.dev')]),
+        a(classes: 'footer-link back-link', href: '/', [.text('rexios.dev')]),
         h1(classes: 'page-title', [.text('Just How Privacy Policy')]),
         p(classes: 'page-intro', [
           .text(
