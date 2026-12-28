@@ -492,6 +492,37 @@ List<StyleRule> get styles => [
   css('.contact-stats:has(.presence)').styles(color: Colors.white),
   css('.brand-icon').styles(display: .block, raw: {'fill': 'currentColor'}),
   css('.brand-icon.outline').styles(raw: {'fill': 'none'}),
+  css('.privacy-page').styles(maxWidth: 720.px),
+  css('.privacy-page .page-header').styles(margin: .only(bottom: 36.px)),
+  css('.privacy-page .page-intro').styles(
+    margin: .only(top: 10.px),
+    lineHeight: 22.px,
+  ),
+  css('.back-link', [
+    css('&, &:visited').styles(
+      margin: .only(bottom: 12.px),
+      transition: _interactiveTransition,
+      color: _muted,
+      fontSize: 12.px,
+      textDecoration: .none,
+      lineHeight: 16.px,
+    ),
+    css('&:hover').styles(
+      color: _orange,
+      textDecoration: TextDecoration(line: .underline),
+    ),
+  ]),
+  css('.privacy-section + .privacy-section').styles(margin: .only(top: 28.px)),
+  css('.privacy-section .section-title').styles(
+    fontSize: 18.px,
+    lineHeight: 24.px,
+  ),
+  css('.privacy-copy').styles(
+    margin: .only(top: 8.px),
+    color: const Color.rgba(255, 255, 255, 0.85),
+    fontSize: 14.px,
+    lineHeight: 22.px,
+  ),
   css.media(.raw('(hover: hover) and (pointer: fine)'), [
     css('.hover-card', [
       css('&').styles(
@@ -538,7 +569,7 @@ List<StyleRule> get styles => [
   ]),
   css.media(.raw('(prefers-reduced-motion: reduce)'), [
     css(
-      '.hover-card, .project-card, .contact-card, .project-link, .section-title-link, .footer-link, .filter-chip, .show-more-btn',
+      '.hover-card, .project-card, .contact-card, .project-link, .section-title-link, .footer-link, .back-link, .filter-chip, .show-more-btn',
     ).styles(
       transform: .none,
       raw: {'transition': 'none'},
