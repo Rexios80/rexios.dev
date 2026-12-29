@@ -108,13 +108,14 @@ Map<String, dynamic> _asMap(Object? value) {
 }
 
 Future<ProfileStats> _fetchProfiles(http.Client client) async {
-  final (github, linkedin, x, discord) = await (
+  final (github, linkedin, x, discord, sponsors) = await (
     _fetchGitHubProfile(client),
     _fetchLinkedInProfile(client),
     _fetchXProfile(client),
     _fetchDiscordProfile(client),
+    _fetchSponsorProfile(client),
   ).wait;
-  return ProfileStats(github: github, linkedin: linkedin, x: x, discord: discord);
+  return ProfileStats(github: github, linkedin: linkedin, x: x, discord: discord, sponsors: sponsors);
 }
 
 Future<GitHubProfile> _fetchGitHubProfile(http.Client client) async {
@@ -174,6 +175,123 @@ Future<DiscordProfile> _fetchDiscordProfile(http.Client client) async {
     await _getJson(client, Uri.https('discord.com', '/api/v10/invites/$_discordInvite', {'with_counts': 'true'})),
   );
   return DiscordProfile.fromInvite(json, href: 'https://discord.gg/$_discordInvite');
+}
+
+Future<SponsorProfile> _fetchSponsorProfile(http.Client client) async {
+  const href = 'https://github.com/sponsors/$_githubUser';
+  try {
+    final (recurringHtml, oneTimeHtml) = await (
+      _getHtml(client, Uri.https('github.com', '/sponsors/$_githubUser')),
+      _getHtml(client, Uri.https('github.com', '/sponsors/$_githubUser', {'frequency': 'one-time'})),
+    ).wait;
+
+    final bio = _parseSponsorsBio(recurringHtml);
+    final currentSponsors = _parseSponsorCounter(recurringHtml, 'Current sponsors');
+    final pastSponsors = _parseSponsorCounter(recurringHtml, 'Past sponsors');
+    final tiers = [
+      ..._parseSponsorTiers(recurringHtml, isOneTime: false),
+      ..._parseSponsorTiers(oneTimeHtml, isOneTime: true),
+    ];
+
+    return SponsorProfile(
+      href: href,
+      bio: bio,
+      currentSponsors: currentSponsors,
+      pastSponsors: pastSponsors,
+      tiers: tiers,
+    );
+  } catch (_) {
+    return SponsorProfile.fallback;
+  }
+}
+
+Future<String> _getHtml(http.Client client, Uri uri) async {
+  final response = await client
+      .get(uri, headers: {'User-Agent': 'rexios.dev', 'Accept': 'text/html'})
+      .timeout(const Duration(seconds: 20));
+  if (response.statusCode != 200) throw Exception('HTTP ${response.statusCode} for $uri');
+  return response.body;
+}
+
+String? _parseSponsorsBio(String html) {
+  final bodyMatch = RegExp(r'<div class="markdown-body">([\s\S]*?)</div>').firstMatch(html);
+  if (bodyMatch != null) {
+    final paragraphs = [
+      for (final p in RegExp(r'<p>([\s\S]*?)</p>').allMatches(bodyMatch.group(1)!)) _stripHtml(p.group(1)!),
+    ].where((text) => text.isNotEmpty).toList();
+    if (paragraphs.isNotEmpty) return paragraphs.join('\n\n');
+    final plain = _stripHtml(bodyMatch.group(1)!);
+    if (plain.isNotEmpty) return plain;
+  }
+
+  final ogMatch = RegExp(r'<meta\s+property="og:description"\s+content="([^"]+)"').firstMatch(html);
+  if (ogMatch != null) {
+    final text = _decodeHtmlEntities(ogMatch.group(1)!).trim();
+    if (text.isNotEmpty) return text;
+  }
+  return null;
+}
+
+int? _parseSponsorCounter(String html, String heading) {
+  final pattern = RegExp(
+    '${RegExp.escape(heading)}\\s*<span[^>]*class="Counter[^"]*"[^>]*>([^<]*)</span>',
+  );
+  final match = pattern.firstMatch(html);
+  if (match == null) return null;
+
+  final spanHtml = match.group(0)!;
+  final titleMatch = RegExp(r'\btitle="([\d,]+)"').firstMatch(spanHtml);
+  final raw = (titleMatch?.group(1) ?? match.group(1) ?? '').replaceAll(',', '').trim();
+  return int.tryParse(raw);
+}
+
+List<SponsorTier> _parseSponsorTiers(String html, {required bool isOneTime}) {
+  final tiers = <SponsorTier>[];
+  final pattern = RegExp(
+    r'<h4 class="d-inline-block"[^>]*>([\s\S]*?)</h4>[\s\S]*?<div class="markdown-body comment-body[^"]*">([\s\S]*?)</div>',
+  );
+  for (final match in pattern.allMatches(html)) {
+    final heading = _stripHtml(match.group(1)!);
+    final priceMatch = RegExp(r'\$([\d,]+)').firstMatch(heading);
+    if (priceMatch == null) continue;
+    final priceRaw = priceMatch.group(1)!;
+    final price = int.tryParse(priceRaw.replaceAll(',', ''));
+    if (price == null) continue;
+
+    final bodyHtml = match.group(2)!;
+    final bullets = [
+      for (final li in RegExp(r'<li>([\s\S]*?)</li>').allMatches(bodyHtml)) _stripHtml(li.group(1)!),
+    ].where((text) => text.isNotEmpty).toList();
+    final description = bullets.isNotEmpty ? bullets.join(' · ') : _stripHtml(bodyHtml);
+
+    tiers.add(
+      SponsorTier(
+        name: isOneTime ? '\$$priceRaw one-time' : '\$$priceRaw/mo',
+        priceInDollars: price,
+        isOneTime: isOneTime,
+        description: description.isEmpty ? null : description,
+      ),
+    );
+  }
+  return tiers;
+}
+
+String _stripHtml(String html) {
+  final withoutTags = html.replaceAll(RegExp(r'<[^>]+>'), ' ');
+  return _decodeHtmlEntities(withoutTags).replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+String _decodeHtmlEntities(String input) {
+  return input
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&apos;', "'")
+      .replaceAll('&#39;', "'")
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&ndash;', '–')
+      .replaceAll('&mdash;', '—');
 }
 
 Future<RepoInfo> _fetchHds(http.Client client) async {
