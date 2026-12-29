@@ -399,6 +399,11 @@ List<StyleRule> get styles => [
     fontSize: 12.px,
     lineHeight: 17.px,
   ),
+  css('.hover-card-bio-group').styles(
+    display: .flex,
+    flexDirection: .column,
+    gap: .all(6.px),
+  ),
   css('.hover-card-meta').styles(
     color: _muted,
     fontSize: 11.px,
@@ -422,7 +427,7 @@ List<StyleRule> get styles => [
     color: Colors.white,
     fontWeight: .w700,
   ),
-  css('.hover-card-roles').styles(
+  css('.hover-card-roles, .hover-card-tiers').styles(
     display: .flex,
     padding: .only(top: 8.px),
     border: .only(
@@ -431,18 +436,18 @@ List<StyleRule> get styles => [
     flexDirection: .column,
     gap: .all(6.px),
   ),
-  css('.hover-card-role').styles(
+  css('.hover-card-role, .hover-card-tier').styles(
     display: .flex,
     flexDirection: .column,
     gap: .all(1.px),
   ),
-  css('.hover-card-role-title').styles(
+  css('.hover-card-role-title, .hover-card-tier-title').styles(
     color: Colors.white,
     fontSize: 12.px,
     fontWeight: .w700,
     lineHeight: 16.px,
   ),
-  css('.hover-card-role-meta').styles(
+  css('.hover-card-role-meta, .hover-card-tier-meta').styles(
     color: _muted,
     fontSize: 11.px,
     lineHeight: 15.px,

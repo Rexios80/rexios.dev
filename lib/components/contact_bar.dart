@@ -18,8 +18,16 @@ class ContactBar extends StatelessComponent {
     final linkedin = profiles.linkedin;
     final x = profiles.x;
     final discord = profiles.discord;
+    final sponsors = profiles.sponsors;
     final linkedinSubtitle = linkedin.headline ?? 'Flutter Enthusiast';
     final showLinkedInHover = linkedin.name != null || linkedin.experience.isNotEmpty;
+    final lowestMonthly = sponsors.lowestMonthlyPrice;
+    final sponsorSubtitle = lowestMonthly != null ? 'From \$${_formatDollars(lowestMonthly)}/mo' : 'GitHub Sponsors';
+    final showSponsorHover =
+        sponsors.bio != null ||
+        sponsors.currentSponsors != null ||
+        sponsors.pastSponsors != null ||
+        sponsors.tiers.isNotEmpty;
 
     return nav(
       classes: 'contact-bar',
@@ -78,14 +86,17 @@ class ContactBar extends StatelessComponent {
           description: discord.description,
           channelName: discord.channelName,
         ),
-        const ContactCard(
-          href: 'https://github.com/sponsors/Rexios80',
-          label: 'Sponsor Rexios80 on GitHub',
+        ContactCard(
+          href: sponsors.href,
+          label: lowestMonthly != null
+              ? 'Sponsor ${github.login} on GitHub, from \$${_formatDollars(lowestMonthly)}/mo'
+              : 'Sponsor ${github.login} on GitHub',
           name: 'Sponsor',
-          icon: BrandIcon(_sponsorPaths, outline: true),
+          icon: const BrandIcon(_sponsorPaths, outline: true),
           stats: [
-            [.text('GitHub Sponsors')],
+            [.text(sponsorSubtitle)],
           ],
+          hoverCard: showSponsorHover ? _SponsorHoverCard(profile: sponsors, github: github) : null,
         ),
       ],
     );
@@ -322,6 +333,54 @@ class _XHoverCard extends StatelessComponent {
       ),
     ]);
   }
+}
+
+class _SponsorHoverCard extends StatelessComponent {
+  const _SponsorHoverCard({required this.profile, required this.github});
+
+  final SponsorProfile profile;
+  final GitHubProfile github;
+
+  @override
+  Component build(BuildContext context) {
+    final bioParagraphs = profile.bio?.split('\n\n').where((paragraph) => paragraph.isNotEmpty).toList() ?? const [];
+
+    return .fragment([
+      _HoverCardHeader(
+        title: 'GitHub Sponsors',
+        subtitle: '@${github.login}',
+        avatarUrl: github.avatarUrl,
+      ),
+      if (bioParagraphs.length == 1)
+        p(classes: 'hover-card-bio', [.text(bioParagraphs.first)])
+      else if (bioParagraphs.length > 1)
+        div(classes: 'hover-card-bio-group', [
+          for (final paragraph in bioParagraphs) p(classes: 'hover-card-bio', [.text(paragraph)]),
+        ]),
+      if (profile.currentSponsors != null || profile.pastSponsors != null)
+        _HoverCardStats(
+          stats: [
+            if (profile.currentSponsors case final current?)
+              (value: formatLargeNum(current), label: current == 1 ? 'current sponsor' : 'current sponsors'),
+            if (profile.pastSponsors case final past?)
+              (value: formatLargeNum(past), label: past == 1 ? 'past sponsor' : 'past sponsors'),
+          ],
+        ),
+      if (profile.tiers.isNotEmpty)
+        div(classes: 'hover-card-tiers', [
+          for (final tier in profile.tiers)
+            div(classes: 'hover-card-tier', [
+              span(classes: 'hover-card-tier-title', [.text(tier.name)]),
+              if (tier.description case final desc?) span(classes: 'hover-card-tier-meta', [.text(desc)]),
+            ]),
+        ]),
+    ]);
+  }
+}
+
+String _formatDollars(int amount) {
+  final digits = amount.toString();
+  return digits.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 }
 
 class _HoverCardHeader extends StatelessComponent {

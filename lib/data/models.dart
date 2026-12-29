@@ -76,12 +76,62 @@ class PackageInfo {
 }
 
 class ProfileStats {
-  const ProfileStats({required this.github, required this.linkedin, required this.x, required this.discord});
+  const ProfileStats({
+    required this.github,
+    required this.linkedin,
+    required this.x,
+    required this.discord,
+    required this.sponsors,
+  });
 
   final GitHubProfile github;
   final LinkedInProfile linkedin;
   final XProfile x;
   final DiscordProfile discord;
+  final SponsorProfile sponsors;
+}
+
+class SponsorTier {
+  const SponsorTier({
+    required this.name,
+    required this.priceInDollars,
+    required this.isOneTime,
+    this.description,
+  });
+
+  final String name;
+  final int priceInDollars;
+  final bool isOneTime;
+  final String? description;
+}
+
+class SponsorProfile {
+  const SponsorProfile({
+    required this.href,
+    this.bio,
+    this.currentSponsors,
+    this.pastSponsors,
+    this.tiers = const [],
+  });
+
+  static const fallback = SponsorProfile(href: 'https://github.com/sponsors/Rexios80');
+
+  final String href;
+  final String? bio;
+  final int? currentSponsors;
+  final int? pastSponsors;
+  final List<SponsorTier> tiers;
+
+  int? get lowestMonthlyPrice {
+    int? lowest;
+    for (final tier in tiers) {
+      if (tier.isOneTime) continue;
+      if (lowest == null || tier.priceInDollars < lowest) {
+        lowest = tier.priceInDollars;
+      }
+    }
+    return lowest;
+  }
 }
 
 class GitHubProfile {
