@@ -13,8 +13,7 @@ class JustHowPrivacyPage extends StatelessComponent {
         p(classes: 'page-intro', [
           .text(
             'Just How is a paid iOS and Apple Watch app for logging momentary emotions and daily moods to Apple Health. '
-            'It has no accounts, no analytics, no ads, and no developer servers. '
-            'All of your data stays on your devices and in your Apple account.',
+            'It has no accounts, analytics, ads, or developer servers.',
           ),
         ]),
       ]),
@@ -22,39 +21,60 @@ class JustHowPrivacyPage extends StatelessComponent {
         title: 'Apple Health (State of Mind)',
         children: [
           .text(
-            'Mood entries, including valence, emotion labels, life associations, optional journal notes, and optional '
-            'coordinates, are saved directly to Apple Health on your device. Just How reads your State of Mind history '
-            'only to show recent entries, display the Mood Wheel, and generate CSV exports.',
+            'With your permission, Just How saves entries in Apple Health. Each entry includes a mood rating '
+            '(valence) and any emotion labels, life associations, journal notes, or coordinates you add. '
+            'Just How reads your State of Mind history for recent entries, the Mood Wheel, the Mood Map, '
+            'widget summaries, and CSV exports. '
+            'You can also let Just How read sleep, time in daylight, and workouts through HealthKit to compare '
+            'them with your moods on the Mood Wheel.',
           ),
         ],
       ),
       const _PolicySection(
-        title: 'Location (Optional)',
+        title: 'Location and Mood Map (Optional)',
         children: [
           .text(
-            'If you enable "Attach location" in Settings, coordinates are saved with new entries in Apple Health. '
-            'When you view an entry with a location, Apple MapKit is used to look up the place name.',
+            'If you enable "Attach location" in Settings and allow location access, Just How saves coordinates '
+            'with new entries in Apple Health. Just How uses Apple MapKit to show saved locations on the Mood Map '
+            'and look up place names. These requests may send location information to Apple.',
           ),
         ],
       ),
       const _PolicySection(
         title: 'Apple Intelligence (Optional)',
         children: [
-          .text('"Fill from journal" processes your notes on device with Apple Intelligence.'),
+          .text(
+            '"Classify from Journal" and Siri Quick Log use Apple Intelligence to classify your mood from journal '
+            'text on your device. You can also write notes without using classification.',
+          ),
+        ],
+      ),
+      const _PolicySection(
+        title: 'Widgets and Apple Watch Complications',
+        children: [
+          .text(
+            'Just How caches a summary on each device in shared app group storage (UserDefaults) for widgets '
+            'and Apple Watch complications. It includes dates, mood ratings (valences), entry counts, and your '
+            'latest mood. It contains no journal text or coordinates. After you delete entries or revoke access, '
+            'the old summary may remain until Just How refreshes it from Apple Health.',
+          ),
         ],
       ),
       const _PolicySection(
         title: 'iCloud',
         children: [
-          .text('Reminder settings and app preferences sync between your iPhone and Apple Watch using iCloud.'),
+          .text(
+            'Just How uses iCloud key-value storage only to sync reminder settings and other app preferences '
+            'between your iPhone and Apple Watch. Apple Health handles its own sync according to your iCloud settings.',
+          ),
         ],
       ),
       const _PolicySection(
         title: 'Data Sharing',
         children: [
           .text(
-            'Just How never sells, shares, or uses your health or location data for advertising, marketing, or '
-            'tracking.',
+            'Just How never sells your data. It never uses or shares your data for advertising, marketing, '
+            'or tracking.',
           ),
         ],
       ),
@@ -62,8 +82,10 @@ class JustHowPrivacyPage extends StatelessComponent {
         title: 'Managing Your Data',
         children: [
           .text(
-            'You can export your State of Mind history as a CSV file from Settings, or manage and delete entries '
-            'anytime in the Apple Health app.',
+            'You can revoke Health permissions in the Health app and location access in Settings under '
+            'Privacy & Security > Location Services. Existing entries, including notes and coordinates, stay in '
+            'Apple Health until you delete them under State of Mind. You can export your history as a CSV file '
+            'from Settings in Just How. Delete exported files separately wherever you saved them.',
           ),
         ],
       ),
@@ -78,7 +100,7 @@ class JustHowPrivacyPage extends StatelessComponent {
       footer(classes: 'page-footer', [
         div(classes: 'footer-meta', [
           a(classes: 'footer-link', href: '/', [.text('rexios.dev')]),
-          span(classes: 'footer-updated', [.text('Last updated Dec 28, 2026')]),
+          span(classes: 'footer-updated', [.text('Last updated Dec 30, 2026')]),
         ]),
       ]),
     ]);
