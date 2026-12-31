@@ -23,6 +23,8 @@ class JustHowPrivacyPage extends StatelessComponent {
           .text(
             'With your permission, Just How saves entries in Apple Health. Each entry includes a mood rating '
             '(valence) and any emotion labels, life associations, journal notes, or coordinates you add. '
+            'Journal notes and optional coordinates are saved as State of Mind metadata and may be visible to '
+            'other apps you grant read access to State of Mind. '
             'Just How reads your State of Mind history for recent entries, the Mood Wheel, the Mood Map, '
             'widget summaries, and CSV exports. '
             'You can also let Just How read sleep, time in daylight, and workouts through HealthKit to compare '
@@ -53,10 +55,12 @@ class JustHowPrivacyPage extends StatelessComponent {
         title: 'Widgets and Apple Watch Complications',
         children: [
           .text(
-            'Just How caches a summary on each device in shared app group storage (UserDefaults) for widgets '
-            'and Apple Watch complications. It includes dates, mood ratings (valences), entry counts, and your '
-            'latest mood. It contains no journal text or coordinates. After you delete entries or revoke access, '
-            'the old summary may remain until Just How refreshes it from Apple Health.',
+            'Just How caches a summary on each device in a protected, backup-excluded cache file inside the '
+            'app group container for widgets and Apple Watch complications. The file uses Complete File '
+            'Protection (encrypted while the device is locked) and is excluded from device backups. It '
+            'includes dates, mood ratings (valences), entry counts, and your latest mood, and contains no '
+            'journal text or coordinates. After you delete entries or revoke access, the old summary may '
+            'remain until Just How refreshes it from Apple Health.',
           ),
         ],
       ),
@@ -65,7 +69,8 @@ class JustHowPrivacyPage extends StatelessComponent {
         children: [
           .text(
             'Just How uses iCloud key-value storage only to sync reminder settings and other app preferences '
-            'between your iPhone and Apple Watch. Apple Health handles its own sync according to your iCloud settings.',
+            'across your devices, including Apple Watch. Mood entries sync via iCloud only when iCloud is '
+            'enabled for Apple Health.',
           ),
         ],
       ),
